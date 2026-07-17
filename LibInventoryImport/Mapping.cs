@@ -61,15 +61,15 @@ namespace LibInventoryImport
         {
             Trace.WriteLine($"Loading standard mappings from {standardMappingsSpreadsheetId}...");
 
-            IOrderedEnumerable<Mapping> standardMappings = Table
-                .CreateFromGoogleSheet(standardMappingsSpreadsheetId)
+            IOrderedEnumerable<Mapping> standardMappings = GoogleSheets
+                .ReadGoogleSheets(standardMappingsSpreadsheetId)
                 .SelectMany(pair => GetStandardMappings(pair.Value))
                 .OrderByDescending(mapping => mapping.headers.Count);
 
             Trace.WriteLine($"Loaded {standardMappings.Count()} standard mappings. Loading advanced mappings from {advancedMappingsSpreadsheetId}...");
 
-            IOrderedEnumerable<Mapping> advancedMappings = Table
-                .CreateFromGoogleSheet(advancedMappingsSpreadsheetId)
+            IOrderedEnumerable<Mapping> advancedMappings = GoogleSheets
+                .ReadGoogleSheets(advancedMappingsSpreadsheetId)
                 .Select(pair => GetAdvancedMapping(pair.Key, pair.Value))
                 .OrderByDescending(mapping => mapping.headers.Count);
 

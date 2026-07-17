@@ -23,6 +23,12 @@
     <None Update="TestFiles\Arett-767_Garden Supplies-25.xlsx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="TestFiles\CsvTest.csv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="TestFiles\CsvTest.xlsx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="TestFiles\Inv-2025-767_garden supplies_25--Olney-SQL Full.xlsx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

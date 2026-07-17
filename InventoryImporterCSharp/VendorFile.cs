@@ -1,5 +1,6 @@
 ﻿using ClosedXML.Excel;
 using LibInventoryImport;
+using System.IO;
 
 namespace InventoryImporterCSharp
 {
@@ -19,17 +20,13 @@ namespace InventoryImporterCSharp
 
         public Vendor Vendor { get; set; }
         public Department Department { get; set; }
-        public string Locations => locations.Any() ? string.Join(", ", locations) : "No locations!";
+        public string Locations => locations.Any() ? string.Join(", ", locations) : "No locations selected!";
         public TaxCode TaxCode { get; set; }
 
         public VendorFile(string filename)
         {
             Filename = filename;
-
-            using XLWorkbook workbook = new(filename);
-            IXLWorksheet worksheet = workbook.Worksheets.First();
-
-            sourceTable = LibInventoryImport.Table.CreateFromExcelSpreadsheet(worksheet);
+            sourceTable = Table.ReadFile(filename);
 
             FindMapping();
 

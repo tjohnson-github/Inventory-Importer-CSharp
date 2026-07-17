@@ -26,9 +26,7 @@ public class MappingTest
     {
         List<Mapping> mappings = Mapping.GetMappings(standardMappingsSpreadsheetId, advancedMappingsSpreadsheetId);
 
-        using XLWorkbook workbook = new(inputFilename);
-        IXLWorksheet worksheet = workbook.Worksheets.First();
-        Table sourceTable = Table.CreateFromExcelSpreadsheet(worksheet);
+        Table sourceTable = Excel.ReadFile(inputFilename);
 
         Mapping? mapping = mappings.FirstOrDefault(mapping => mapping.Matches(sourceTable), null);
 
@@ -41,14 +39,12 @@ public class MappingTest
             [mapper]
         ).First().Value;
 
-        using XLWorkbook snapshotWorkbook = new(snapshotFilename);
-        IXLWorksheet snapshotWorksheet = snapshotWorkbook.Worksheets.First();
-        Table snapshot = Table.CreateFromExcelSpreadsheet(snapshotWorksheet);
+        Table snapshot = Excel.ReadFile(snapshotFilename);
 
         AssertEqual(snapshot, outputTable);
     }
 
-    private static void AssertEqual(Table expected, Table actual)
+    public static void AssertEqual(Table expected, Table actual)
     {
         Assert.AreEqual(expected.RowCount, actual.RowCount);
         Assert.AreEqual(expected.columnCount, actual.columnCount);
@@ -56,11 +52,6 @@ public class MappingTest
         {
             for (int columnIndex = 0; columnIndex < expected.columnCount; columnIndex++)
             {
-                if ((OutputColumn)columnIndex == OutputColumn.PROF_DAT_1)
-                {
-                    continue;
-                }
-
                 Address address = new(columnIndex, rowIndex);
                 string expectedCell = expected[address];
                 string actualCell = actual[address];

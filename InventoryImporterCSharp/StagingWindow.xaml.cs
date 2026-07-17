@@ -32,7 +32,7 @@ namespace InventoryImporterCSharp
             OpenFileDialog openFileDialog = new()
             {
                 Multiselect = true,
-                Filter = "Excel (*.xlsx;*.xlsm';*.xltx;*.xltm)|*.xlsx;*.xlsm;*.xltx;*.xltm"
+                Filter = "Excel (*.xlsx;*.xlsm';*.xltx;*.xltm)|*.xlsx;*.xlsm;*.xltx;*.xltm|Text CSV (*.csv)|*.csv|All files (*.*)|*.*"
             };
 
             if (openFileDialog.ShowDialog() == true)
@@ -113,7 +113,8 @@ namespace InventoryImporterCSharp
             {
                 foreach (KeyValuePair<string, Table> pair in outputTablesByFilename)
                 {
-                    pair.Value.ToWorksheet().SaveAs(
+                    Excel.WriteFile(
+                        pair.Value,
                         Path.Combine(openFolderDialog.FolderName, pair.Key)
                     );
                 }
