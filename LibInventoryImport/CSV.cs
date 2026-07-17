@@ -144,9 +144,7 @@ namespace LibInventoryImport
                                 field.Append('"');
                                 break;
                             case ',':
-                                row.Add(field.ToString().Trim());
-                                field.Clear();
-                                unescapeState = UnescapeState.READY;
+                                FlushField();
                                 break;
                             case '\r':
                                 ReadLf();
