@@ -1,0 +1,59 @@
+﻿using FuzzySharp;
+using Microsoft.Data.SqlClient;
+using System.Diagnostics;
+
+namespace LibInventoryImport
+{
+    public class Importer
+    {
+        public List<Mapping> mappings;
+        public List<Vendor> vendors;
+        public List<Location> locations;
+
+        public Importer(
+            string standardMappingsSpreadsheetId,
+            string advancedMappingsSpreadsheetId,
+            string sqlConnectionString
+        )
+        {
+            mappings = Mapping.GetMappings(standardMappingsSpreadsheetId, advancedMappingsSpreadsheetId);
+
+            using SqlConnection connection = new(sqlConnectionString);
+            connection.Open();
+            vendors = [.. Vendor.GetVendors(connection)];
+            locations = [.. Location.GetLocations(connection)];
+        }
+
+        public void GuessMappingParameters(string filename, out Department department, out Vendor vendor, out string vendorName)
+        {
+            string name = Path.GetFileNameWithoutExtension(filename);
+
+            string[] bigParts = name.Split("_");
+            vendorName = bigParts[0].Split("-")[0];
+            string deptNumberString = bigParts[^1].Split("-")[^1];
+
+            if (int.TryParse(deptNumberString, out int deptNumber))
+            {
+                department = (Department)deptNumber;
+            }
+            else
+            {
+                department = Department.CUT_FLOWERS;
+            }
+
+            int bestRatio = int.MinValue;
+            vendor = default;
+
+            for (int vendorIndex = 0; vendorIndex < vendors.Count; vendorIndex++)
+            {
+                int ratio = Fuzz.PartialRatio(vendorName.ToUpper(), vendors[vendorIndex].NAM.ToUpper());
+
+                if (ratio > bestRatio)
+                {
+                    bestRatio = ratio;
+                    vendor = vendors[vendorIndex];
+                }
+            }
+        }
+    }
+}
