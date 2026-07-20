@@ -6,8 +6,15 @@ namespace LibInventoryImport
 {
     public static class LineItemBuilder
     {
-        public static IEnumerable<KeyValuePair<Location, List<string>>> Build(Mapper parameters, Dictionary<OutputColumn, string> row, DateTime dateTime)
+        public static IEnumerable<KeyValuePair<Location, List<string>>> Build(
+            Mapper parameters,
+            Dictionary<OutputColumn, string> row,
+            DateTime dateTime,
+            Dictionary<string, decimal> prePricedItems
+        )
         {
+            string ITEM_NO = GetUpc(OutputColumn.ITEM_NO, row);
+
             string PROF_ALPHA_2 = GetString(OutputColumn.PROF_ALPHA_2, row);
 
             decimal LST_COST = GetRequiredMoney(OutputColumn.LST_COST, row);
@@ -15,7 +22,13 @@ namespace LibInventoryImport
             Department CATEG_COD = GetEnum(OutputColumn.CATEG_COD, row, parameters.department);
             Department ACCT_COD = GetEnum(OutputColumn.ACCT_COD, row, parameters.department);
 
-            decimal PRC_1 = GetMoney(OutputColumn.PRC_1, row, Markup.CalculateMarkup(LST_COST, CATEG_COD));
+            decimal PRC_1 = GetMoney(
+                OutputColumn.PRC_1,
+                row,
+                prePricedItems.TryGetValue(ITEM_NO, out decimal prePriced)
+                    ? prePriced
+                    : Markup.CalculateMarkup(LST_COST, CATEG_COD)
+            );
 
             string PROF_COD_4 = CATEG_COD switch
             {
@@ -110,7 +123,7 @@ namespace LibInventoryImport
         {
             if (row.TryGetValue(outputColumn, out string? moneyString))
             {
-                if (TryParseMoney(
+                if (Money.TryParseMoney(
                     moneyString ?? throw new NullReferenceException("moneyString"),
                     out decimal money
                 ))
@@ -132,7 +145,7 @@ namespace LibInventoryImport
         {
             if (row.TryGetValue(outputColumn, out string? moneyString))
             {
-                if (TryParseMoney(
+                if (Money.TryParseMoney(
                     moneyString ?? throw new NullReferenceException("moneyString"),
                     out decimal money
                 ))
@@ -192,20 +205,17 @@ namespace LibInventoryImport
         {
             if (row.TryGetValue(outputColumn, out string? upcString))
             {
-                return Regex.Replace(upcString, "\\D", "");
+                if (UPC.TryParseUpc(upcString, out string normalizedUpcString))
+                {
+                    return normalizedUpcString;
+                }
+                else
+                {
+                    throw new FormatException($"Invalid UPC string {upcString}!");
+                }
             }
 
             throw new FormatException($"{outputColumn} wasn't present!");
-        }
-
-        private static bool TryParseMoney(string str, out decimal money)
-        {
-            if (str.StartsWith('$'))
-            {
-                return decimal.TryParse(str.AsSpan(1), out money);
-            }
-
-            return decimal.TryParse(str, out money);
         }
     }
 }

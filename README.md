@@ -6,6 +6,7 @@ To use this application, you'll need to set your Google application default cred
 	<appSettings>
 		<add key="standardMappingsSpreadsheetId" value="{your spreadsheet id}" />
 		<add key="advancedMappingsSpreadsheetId" value="{your spreadsheet id}" />
+		<add key="prePricedItemsSpreadsheetId" value="{your spreadsheet id}" />
 		<add key="sqlConnectionString" value="{your SQL connection string}" />
 	</appSettings>
 </configuration>

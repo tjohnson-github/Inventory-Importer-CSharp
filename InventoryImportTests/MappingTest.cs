@@ -11,8 +11,8 @@ public class MappingTest
     public void BasicMapping()
     {
         SnapshotTest(
-            "Arett-767_Garden Supplies-25.xlsx",
-            "Inv-2025-767_garden supplies_25--Olney-SQL Partial.csv",
+            "MapperInput.csv",
+            "MapperSnapshot.csv",
             Department.GARDEN_SUPPLIES,
             new("001010", "ARETT"),
             new Location("0", "Olney")
@@ -21,13 +21,20 @@ public class MappingTest
 
     private static void SnapshotTest(string inputFilename, string snapshotFilename, Department department, Vendor vendor, params Location[] locations)
     {
-        Table table = Excel.ReadFile("JFGC Formatting Rubrics.xlsx");
+        Table standardMappingsTable = new(7, [
+            ["Test",     "UPC", "Qty Ord.", "Description", "Cost", "Retail", "Image Url"],
+            [string.Empty, "1",       "13",           "3",    "4",      "5",        "14"],
+        ]);
 
-        List<Mapping> mappings = Mapping.GetMappings([table], []);
+        List<Mapping> mappings = Mapping.GetMappings([standardMappingsTable], []);
+
+        Table prePricedItemsTable = Excel.ReadFile("Quality 2026.xlsx");
 
         Table sourceTable = Table.ReadFile(inputFilename);
 
         Mapping? mapping = mappings.FirstOrDefault(mapping => mapping.Matches(sourceTable), null);
+
+        Dictionary<string, decimal> prePricedItems = PrePricedItem.GetPrePricedItems([prePricedItemsTable]);
 
         Assert.IsNotNull(mapping);
 
@@ -35,7 +42,8 @@ public class MappingTest
 
         Table outputTable = Mapping.Map(
             DateTime.Parse("05/20/2025"),
-            [mapper]
+            [mapper],
+            prePricedItems
         ).First().Value;
 
         Table snapshot = Table.ReadFile(snapshotFilename);

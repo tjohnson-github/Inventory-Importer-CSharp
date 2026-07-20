@@ -24,7 +24,7 @@ namespace LibInventoryImport
             this.locations = locations;
         }
 
-        public readonly IEnumerable<KeyValuePair<Location, List<string>>> Map(DateTime dateTime)
+        public readonly IEnumerable<KeyValuePair<Location, List<string>>> Map(DateTime dateTime, Dictionary<string, decimal> prePricedItems)
         {
             Address lineItemAddress = new(0, 0);
             Dictionary<OutputColumn, string> row = [];
@@ -81,7 +81,7 @@ namespace LibInventoryImport
                 {
                     foreach (
                         KeyValuePair<Location, List<string>> locatedRow
-                        in LineItemBuilder.Build(this, row, dateTime)
+                        in LineItemBuilder.Build(this, row, dateTime, prePricedItems)
                     )
                     {
                         yield return locatedRow;

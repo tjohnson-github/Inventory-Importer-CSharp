@@ -117,7 +117,7 @@ namespace InventoryImporterCSharp
             DateTime dateTime = DateTime.Now;
 
             Dictionary<Location, Table> outputTables
-                = Mapping.Map(dateTime, mappers);
+                = Mapping.Map(dateTime, mappers, Staging.importer.prePricedItems);
 
             Dictionary<string, Table> outputTablesByFilename = FilenameUtil.AssignNames(
                 dateTime,

@@ -16,6 +16,9 @@ namespace InventoryImporterCSharp
         private static readonly string advancedMappingsSpreadsheetId = ConfigurationManager.AppSettings.Get("advancedMappingsSpreadsheetId")
             ?? throw new ConfigurationErrorsException("advancedMappingsSpreadsheetId");
 
+        private static readonly string prePricedItemsSpreadsheetId = ConfigurationManager.AppSettings.Get("prePricedItemsSpreadsheetId")
+           ?? throw new ConfigurationErrorsException("prePricedItemsSpreadsheetId");
+
         private static readonly string sqlConnectionString = ConfigurationManager.AppSettings.Get("sqlConnectionString")
             ?? throw new ConfigurationErrorsException("sqlConnectionString");
 
@@ -32,25 +35,15 @@ namespace InventoryImporterCSharp
                 importer = new(
                     standardMappingsSpreadsheetId,
                     advancedMappingsSpreadsheetId,
+                    prePricedItemsSpreadsheetId,
                     sqlConnectionString
                 );
-            }
-            catch (GoogleApiException e)
-            {
-                MessageBox.Show(
-                    "Ensure the default Google API credentials are set." + Environment.NewLine + Environment.NewLine + $"Details: {e}",
-                    "Error loading mappings.",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error
-                );
-
-                throw e;
             }
             catch (Exception e)
             {
                 MessageBox.Show(
-                    "Ensure your SQL credentials are valid." + Environment.NewLine + Environment.NewLine + $"Details: {e}",
-                    "Error loading vendors and/or locations.",
+                    $"Details: {e}",
+                    "Error loading mappings, pre-priced items, vendors and/or locations.",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error
                 );

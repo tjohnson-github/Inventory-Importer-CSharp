@@ -1,4 +1,5 @@
-﻿using FuzzySharp;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using FuzzySharp;
 using Microsoft.Data.SqlClient;
 
 namespace LibInventoryImport
@@ -8,10 +9,12 @@ namespace LibInventoryImport
         public List<Mapping> mappings;
         public List<Vendor> vendors;
         public List<Location> locations;
+        public Dictionary<string, decimal> prePricedItems;
 
         public Importer(
             string standardMappingsSpreadsheetId,
             string advancedMappingsSpreadsheetId,
+            string prePricedItemsSpreadsheetId,
             string sqlConnectionString
         )
         {
@@ -23,6 +26,11 @@ namespace LibInventoryImport
             mappings = Mapping.GetMappings(
                 standardMappingsTables,
                 advancedMappingsTables
+            );
+
+            prePricedItems = PrePricedItem.GetPrePricedItems(
+                GoogleSheets.ReadGoogleSheets(prePricedItemsSpreadsheetId)
+                .Select(worksheet => worksheet.Value)
             );
 
             using SqlConnection connection = new(sqlConnectionString);

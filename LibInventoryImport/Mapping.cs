@@ -220,7 +220,7 @@ namespace LibInventoryImport
                 + $"mappings: {{{string.Join(", ", sources.Select(s => $"{s.Key}: {s.Value}"))}}}";
         }
 
-        public static Dictionary<Location, Table> Map(DateTime dateTime, IEnumerable<Mapper> mappers)
+        public static Dictionary<Location, Table> Map(DateTime dateTime, IEnumerable<Mapper> mappers, Dictionary<string, decimal> prePricedItems)
         {
             int destinationColumnCount = headerRow.Count;
 
@@ -240,7 +240,7 @@ namespace LibInventoryImport
             {
                 foreach (
                     KeyValuePair<Location, List<string>> locatedRow
-                    in mapper.Map(dateTime)
+                    in mapper.Map(dateTime, prePricedItems)
                 )
                 {
                     AddOrGetTable(locatedRow.Key).AddRow(locatedRow.Value);
