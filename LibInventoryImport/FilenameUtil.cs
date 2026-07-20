@@ -36,7 +36,7 @@ namespace LibInventoryImport
             }
         }
 
-        public static Dictionary<string, Table> AssignNames(DateTime dateTime, IEnumerable<string> vendorFilenames, Dictionary<Location, Table> outputTables)
+        public static Dictionary<string, MappedTable> AssignNames(DateTime dateTime, IEnumerable<string> vendorFilenames, Dictionary<Location, MappedTable> outputTables)
         {
             IEnumerable<string> filenamesWithoutExtensions = vendorFilenames.Select(
                 filename => Path.GetFileNameWithoutExtension(filename)
@@ -49,7 +49,7 @@ namespace LibInventoryImport
             {
                 Location location = pair.Key;
 
-                return new KeyValuePair<string, Table>(
+                return new KeyValuePair<string, MappedTable>(
                     $"{outputFilenameStart}--{location.DESCR}_{location.LOC_ID}-SQL Partial.csv",
                     pair.Value
                 );

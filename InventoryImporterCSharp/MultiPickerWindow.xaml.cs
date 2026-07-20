@@ -44,8 +44,6 @@ namespace InventoryImporterCSharp
                 Checked = selectedItems.Contains(item)
             }));
 
-            Trace.WriteLine(string.Join(", ", Items));
-
             this.callback = callback;
         }
 

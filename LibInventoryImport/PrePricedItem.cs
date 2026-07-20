@@ -10,8 +10,6 @@ namespace LibInventoryImport
 
             foreach (Table prePricedItemsTable in prePricedItemsTables)
             {
-                Trace.WriteLine(prePricedItemsTable);
-
                 if (!prePricedItemsTable[new(2, 0)].Equals("Customer Item"))
                 {
                     throw new FormatException($"Expected 'Customer Item' at C1 in pre-priced items file, got '{prePricedItemsTable[new(2, 0)]}'");

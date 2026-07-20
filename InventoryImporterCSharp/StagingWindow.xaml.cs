@@ -3,6 +3,7 @@ using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -116,10 +117,28 @@ namespace InventoryImporterCSharp
 
             DateTime dateTime = DateTime.Now;
 
-            Dictionary<Location, Table> outputTables
-                = Mapping.Map(dateTime, mappers, Staging.importer.prePricedItems);
+            Dictionary<Location, MappedTable> outputTables;
 
-            Dictionary<string, Table> outputTablesByFilename = FilenameUtil.AssignNames(
+            try
+            {
+                outputTables = Mapping.Map(dateTime, mappers, Staging.importer.prePricedItems);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    $"Details: {ex}",
+                    "Error converting files.",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
+                Trace.TraceError($"Conversion error: {ex}");
+
+                return;
+            }
+
+            Dictionary<string, MappedTable> outputTablesByFilename = FilenameUtil.AssignNames(
                 dateTime,
                 vendorFiles.Select(vendorFile => vendorFile.Filename),
                 outputTables
@@ -130,7 +149,7 @@ namespace InventoryImporterCSharp
             {
                 int filesSaved = 0;
 
-                foreach (KeyValuePair<string, Table> pair in outputTablesByFilename)
+                foreach (KeyValuePair<string, MappedTable> pair in outputTablesByFilename)
                 {
                     try
                     {
@@ -155,12 +174,39 @@ namespace InventoryImporterCSharp
                     }
                 }
 
-                MessageBox.Show(
-                    this,
-                    $"{filesSaved} file(s) saved.",
-                    "Staging complete.",
-                    MessageBoxButton.OK
-                );
+                IEnumerable<KeyValuePair<string, MappedTable>> tablesWithWarnings
+                    = outputTablesByFilename.Where(pair => pair.Value.warnings.Count != 0);
+
+                if (tablesWithWarnings.Count() == 0)
+                {
+                    MessageBox.Show(
+                        this,
+                        $"{filesSaved} file(s) saved.",
+                        "Staging completed without warnings.",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information
+                    );
+                }
+                else
+                {
+                    StringBuilder stringBuilder = new();
+                    foreach ((string filename, MappedTable table) in tablesWithWarnings)
+                    {
+                        stringBuilder.AppendLine(filename);
+                        foreach ((Address address, string warning) in table.warnings)
+                        {
+                            stringBuilder.AppendLine($"\t{address}: {warning}");
+                        }
+                    }
+
+                    MessageBox.Show(
+                        this,
+                        stringBuilder.ToString(),
+                        "Staging completed with warnings.",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning
+                    );
+                }
             }
         }
 

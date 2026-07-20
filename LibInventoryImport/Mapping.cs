@@ -196,8 +196,6 @@ namespace LibInventoryImport
                 }
             }
 
-            Trace.WriteLine(mapping);
-
             return mapping;
         }
 
@@ -220,15 +218,15 @@ namespace LibInventoryImport
                 + $"mappings: {{{string.Join(", ", sources.Select(s => $"{s.Key}: {s.Value}"))}}}";
         }
 
-        public static Dictionary<Location, Table> Map(DateTime dateTime, IEnumerable<Mapper> mappers, Dictionary<string, decimal> prePricedItems)
+        public static Dictionary<Location, MappedTable> Map(DateTime dateTime, IEnumerable<Mapper> mappers, Dictionary<string, decimal> prePricedItems)
         {
             int destinationColumnCount = headerRow.Count;
 
-            Dictionary<Location, Table> outputTables = [];
+            Dictionary<Location, MappedTable> outputTables = [];
 
-            Table AddOrGetTable(Location location)
+            MappedTable AddOrGetTable(Location location)
             {
-                if (!outputTables.TryGetValue(location, out Table? table))
+                if (!outputTables.TryGetValue(location, out MappedTable? table))
                 {
                     table = new(destinationColumnCount, [headerRow]);
                     outputTables.Add(location, table);
@@ -239,11 +237,16 @@ namespace LibInventoryImport
             foreach (Mapper mapper in mappers)
             {
                 foreach (
-                    KeyValuePair<Location, List<string>> locatedRow
+                    LineItem lineItem
                     in mapper.Map(dateTime, prePricedItems)
                 )
                 {
-                    AddOrGetTable(locatedRow.Key).AddRow(locatedRow.Value);
+                    MappedTable table = AddOrGetTable(lineItem.location);
+                    foreach ((OutputColumn column, string warning) in lineItem.warnings)
+                    {
+                        table.warnings.Add(new((int)column, table.RowCount), warning);
+                    }
+                    table.AddRow(lineItem.row);
                 }
             }
 
