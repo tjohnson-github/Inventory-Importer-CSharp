@@ -1,6 +1,5 @@
 ﻿using FuzzySharp;
 using Microsoft.Data.SqlClient;
-using System.Diagnostics;
 
 namespace LibInventoryImport
 {
@@ -16,12 +15,36 @@ namespace LibInventoryImport
             string sqlConnectionString
         )
         {
-            mappings = Mapping.GetMappings(standardMappingsSpreadsheetId, advancedMappingsSpreadsheetId);
+            IEnumerable<Table> standardMappingsTables = GoogleSheets.ReadGoogleSheets(standardMappingsSpreadsheetId)
+                .Select(worksheet => worksheet.Value);
+
+            IEnumerable<KeyValuePair<string, Table>> advancedMappingsTables = GoogleSheets.ReadGoogleSheets(advancedMappingsSpreadsheetId);
+
+            mappings = Mapping.GetMappings(
+                standardMappingsTables,
+                advancedMappingsTables
+            );
 
             using SqlConnection connection = new(sqlConnectionString);
             connection.Open();
             vendors = [.. Vendor.GetVendors(connection)];
             locations = [.. Location.GetLocations(connection)];
+        }
+
+        public void RefreshMappings(
+            string standardMappingsSpreadsheetId,
+            string advancedMappingsSpreadsheetId
+        )
+        {
+            IEnumerable<Table> standardMappingsTables = GoogleSheets.ReadGoogleSheets(standardMappingsSpreadsheetId)
+                .Select(worksheet => worksheet.Value);
+
+            IEnumerable<KeyValuePair<string, Table>> advancedMappingsTables = GoogleSheets.ReadGoogleSheets(advancedMappingsSpreadsheetId);
+
+            mappings = Mapping.GetMappings(
+                standardMappingsTables,
+                advancedMappingsTables
+            );
         }
 
         public void GuessMappingParameters(string filename, out Department department, out Vendor vendor, out string vendorName)

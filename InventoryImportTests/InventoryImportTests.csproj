@@ -29,7 +29,13 @@
     <None Update="TestFiles\CsvTest.xlsx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="TestFiles\Inv-2025-767_garden supplies_25--Olney-SQL Full.xlsx">
+    <None Update="TestFiles\Inv-2025-767_garden supplies_25--Olney-SQL Partial.csv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="TestFiles\Inv-2025-767_garden supplies_25--Olney-SQL Partial.xlsx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="TestFiles\JFGC Formatting Rubrics.xlsx">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

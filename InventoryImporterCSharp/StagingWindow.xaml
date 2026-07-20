@@ -102,14 +102,26 @@
                 <ColumnDefinition/>
                 <ColumnDefinition/>
                 <ColumnDefinition/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
             </Grid.ColumnDefinitions>
             <Button Name="addVendorFilesButton" Click="AddVendorFiles">
                 Add vendor files
             </Button>
-            <Button Grid.Column="1" Click="RefreshMappings">
+            <TextBlock Grid.Column="1" TextAlignment="Center">
+                <Hyperlink NavigateUri="{Binding StandardMappingsUri}" RequestNavigate="RequestNavigate">
+                    Edit standard mappings
+                </Hyperlink>
+            </TextBlock>
+            <TextBlock  Grid.Column="2" TextAlignment="Center">
+                <Hyperlink NavigateUri="{Binding AdvancedMappingsUri}" RequestNavigate="RequestNavigate">
+                    Edit advanced mappings
+                </Hyperlink>
+            </TextBlock>
+            <Button Grid.Column="3" Click="RefreshMappings">
                 Refresh mappings
             </Button>
-            <Button Grid.Column="2" Click="Stage">
+            <Button Grid.Column="4" Click="Stage">
                 Stage
             </Button>
         </Grid>

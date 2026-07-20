@@ -50,7 +50,7 @@ namespace LibInventoryImport
                 Location location = pair.Key;
 
                 return new KeyValuePair<string, Table>(
-                    $"{outputFilenameStart}--{location.DESCR}_{location.LOC_ID}-SQL Full.xlsx",
+                    $"{outputFilenameStart}--{location.DESCR}_{location.LOC_ID}-SQL Partial.csv",
                     pair.Value
                 );
 

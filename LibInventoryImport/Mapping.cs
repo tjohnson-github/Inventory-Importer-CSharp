@@ -57,23 +57,18 @@ namespace LibInventoryImport
                $"[{string.Join(", ", addresses)}]{((regex == null) ? "" : $" {regex}")}";
         }
 
-        public static List<Mapping> GetMappings(string standardMappingsSpreadsheetId, string advancedMappingsSpreadsheetId)
+        public static List<Mapping> GetMappings(
+            IEnumerable<Table> standardMappingsTables,
+            IEnumerable<KeyValuePair<string, Table>> advancedMappingsTables
+        )
         {
-            Trace.WriteLine($"Loading standard mappings from {standardMappingsSpreadsheetId}...");
-
-            IOrderedEnumerable<Mapping> standardMappings = GoogleSheets
-                .ReadGoogleSheets(standardMappingsSpreadsheetId)
-                .SelectMany(pair => GetStandardMappings(pair.Value))
+            IOrderedEnumerable<Mapping> standardMappings = standardMappingsTables
+                .SelectMany(GetStandardMappings)
                 .OrderByDescending(mapping => mapping.headers.Count);
 
-            Trace.WriteLine($"Loaded {standardMappings.Count()} standard mappings. Loading advanced mappings from {advancedMappingsSpreadsheetId}...");
-
-            IOrderedEnumerable<Mapping> advancedMappings = GoogleSheets
-                .ReadGoogleSheets(advancedMappingsSpreadsheetId)
+            IOrderedEnumerable<Mapping> advancedMappings = advancedMappingsTables
                 .Select(pair => GetAdvancedMapping(pair.Key, pair.Value))
                 .OrderByDescending(mapping => mapping.headers.Count);
-
-            Trace.WriteLine($"Loaded {advancedMappings.Count()} advanced mappings.");
 
             return [.. standardMappings, .. advancedMappings];
         }
@@ -123,10 +118,13 @@ namespace LibInventoryImport
                     Address sourceAdress = new(columnIndex - 1, 0);
                     if (int.TryParse(destinationName, out int destinationOneBasedColumnIndex))
                     {
-                        mapping.sources.Add(
-                            (OutputColumn)(destinationOneBasedColumnIndex - 1),
-                            new(null, sourceAdress)
-                        );
+                        if (destinationOneBasedColumnIndex >= 1 && destinationOneBasedColumnIndex <= 13)
+                        {
+                            mapping.sources.Add(
+                                (OutputColumn)(destinationOneBasedColumnIndex - 1),
+                                new(null, sourceAdress)
+                            );
+                        }
                     }
                     else if (!destinationName.Equals(string.Empty))
                     {

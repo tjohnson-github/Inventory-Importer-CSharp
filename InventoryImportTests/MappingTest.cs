@@ -7,15 +7,12 @@ namespace InventoryImportTests;
 [DeploymentItem("TestFiles")]
 public class MappingTest
 {
-    static readonly string standardMappingsSpreadsheetId = "1VQ1VjEOhKf-h_-4yqCqcrgsnSzFc9sFrUctkM4Vg20Q";
-    static readonly string advancedMappingsSpreadsheetId = "1AGsshYKzQZR8XDQbTTnfnjBafUcOJkKxi19cXrK2SQA";
-
     [TestMethod]
     public void BasicMapping()
     {
         SnapshotTest(
             "Arett-767_Garden Supplies-25.xlsx",
-            "Inv-2025-767_garden supplies_25--Olney-SQL Full.xlsx",
+            "Inv-2025-767_garden supplies_25--Olney-SQL Partial.csv",
             Department.GARDEN_SUPPLIES,
             new("001010", "ARETT"),
             new Location("0", "Olney")
@@ -24,9 +21,11 @@ public class MappingTest
 
     private static void SnapshotTest(string inputFilename, string snapshotFilename, Department department, Vendor vendor, params Location[] locations)
     {
-        List<Mapping> mappings = Mapping.GetMappings(standardMappingsSpreadsheetId, advancedMappingsSpreadsheetId);
+        Table table = Excel.ReadFile("JFGC Formatting Rubrics.xlsx");
 
-        Table sourceTable = Excel.ReadFile(inputFilename);
+        List<Mapping> mappings = Mapping.GetMappings([table], []);
+
+        Table sourceTable = Table.ReadFile(inputFilename);
 
         Mapping? mapping = mappings.FirstOrDefault(mapping => mapping.Matches(sourceTable), null);
 
@@ -39,7 +38,7 @@ public class MappingTest
             [mapper]
         ).First().Value;
 
-        Table snapshot = Excel.ReadFile(snapshotFilename);
+        Table snapshot = Table.ReadFile(snapshotFilename);
 
         AssertEqual(snapshot, outputTable);
     }

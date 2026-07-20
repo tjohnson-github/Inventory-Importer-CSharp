@@ -1,6 +1,7 @@
 ﻿using LibInventoryImport;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -40,7 +41,23 @@ namespace InventoryImporterCSharp
                 foreach (string filename in openFileDialog.FileNames)
                 {
                     Console.WriteLine($"Creating a vendor file from {filename}...");
-                    staging.VendorFiles.Add(new(filename));
+
+                    try
+                    {
+                        staging.VendorFiles.Add(new(filename));
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"Failed to load {filename}." + Environment.NewLine + Environment.NewLine + $"Details: {ex}",
+                            $"Error loading vendor file.",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error
+                        );
+
+                        Trace.TraceError($"Error loading vendor file {filename}: {ex}");
+                    }
                 }
             }
         }
@@ -111,21 +128,40 @@ namespace InventoryImporterCSharp
             OpenFolderDialog openFolderDialog = new();
             if (openFolderDialog.ShowDialog() == true)
             {
+                int filesSaved = 0;
+
                 foreach (KeyValuePair<string, Table> pair in outputTablesByFilename)
                 {
-                    Excel.WriteFile(
-                        pair.Value,
-                        Path.Combine(openFolderDialog.FolderName, pair.Key)
-                    );
-                }
-            }
+                    try
+                    {
+                        CSV.WriteFile(
+                            pair.Value,
+                            Path.Combine(openFolderDialog.FolderName, pair.Key)
+                        );
 
-            MessageBox.Show(
-                this,
-                $"{outputTables.Count()} file(s) saved.",
-                "Staging complete.",
-                MessageBoxButton.OK
-            );
+                        filesSaved++;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            this,
+                            $"Failed to save {pair.Key}" + Environment.NewLine + Environment.NewLine + $"Details: {ex}",
+                            "Error saving file.",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error
+                        );
+
+                        Trace.TraceError($"Error saving file {pair.Key}: {ex}");
+                    }
+                }
+
+                MessageBox.Show(
+                    this,
+                    $"{filesSaved} file(s) saved.",
+                    "Staging complete.",
+                    MessageBoxButton.OK
+                );
+            }
         }
 
         private void Remove(object sender, RoutedEventArgs e)
@@ -173,6 +209,12 @@ namespace InventoryImporterCSharp
             );
 
             pickerWindow.Show();
+        }
+
+        private void RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri));
+            e.Handled = true;
         }
 
         private void RefreshMappings(object sender, RoutedEventArgs e)

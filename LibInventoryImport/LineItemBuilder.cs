@@ -57,15 +57,7 @@ namespace LibInventoryImport
                                 PROF_COD_4,
                                 PROF_ALPHA_3,
                                 PROF_DAT_1,
-                                QTY.ToString(),
-                                GetString(OutputColumn.ImageUrl, row),
-                                GetString(OutputColumn.ImageUrl2, row),
-                                GetString(OutputColumn.Description, row),
-                                GetString(OutputColumn.ProductType, row),
-                                GetString(OutputColumn.Collection, row),
-                                GetString(OutputColumn.OptionName, row),
-                                GetString(OutputColumn.OptionType, row),
-                                GetString(OutputColumn.OptionDescription, row)
+                                QTY.ToString()
                             ]
                         );
                     }
