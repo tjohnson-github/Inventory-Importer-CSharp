@@ -40,8 +40,6 @@ namespace LibInventoryImport
             string PROF_ALPHA_3 = GetString(OutputColumn.PROF_ALPHA_3, row, PROF_ALPHA_2);
             string PROF_DAT_1 = GetString(OutputColumn.PROF_DAT_1, row, dateTime.ToString("MM/dd/yy"));
 
-            Trace.WriteLine("PROF_ALPHA_2: " + PROF_ALPHA_2 + "PROF_ALPHA_3: " + PROF_ALPHA_3);
-
             int quantity = GetQuantity(OutputColumn.QTY, row);
 
             if (quantity <= 0)
@@ -58,7 +56,7 @@ namespace LibInventoryImport
                         return new KeyValuePair<Location, List<string>>(
                             location,
                             [
-                                GetUpc(OutputColumn.ITEM_NO, row),
+                                ITEM_NO,
                                 PROF_ALPHA_2,
                                 GetString(OutputColumn.DESCR, row),
                                 LST_COST.ToString("F2"),
