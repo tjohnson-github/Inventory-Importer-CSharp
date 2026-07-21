@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Button Content="Stage Files" Click="StageFiles" />
-        <Button Grid.Row="1" Content="Find Available Item Numbers" Click="FindAvailableItemNumbers" />
+        <Button Content="Stage Files" Click="StageFiles" Margin="5,5,5,5" />
+        <Button Grid.Row="1" Content="Find Available Item Numbers" Click="FindAvailableItemNumbers" Margin="5,0,5,5" />
     </Grid>
 </Window>

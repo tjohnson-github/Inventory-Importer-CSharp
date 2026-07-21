@@ -47,7 +47,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ListView Name="listView" ItemsSource="{Binding VendorFiles}">
+        <ListView Name="listView" ItemsSource="{Binding VendorFiles}" Margin="5,5,5,5">
             <ListView.View>
                 <GridView AllowsColumnReorder="true" ColumnHeaderToolTip="Vendor files">
                     <GridViewColumn Header="Filename" DisplayMemberBinding="{Binding Filename}"/>
@@ -97,31 +97,31 @@
             </ListView.View>
         </ListView>
 
-        <Grid Grid.Row="1" >
+        <Grid Grid.Row="1" Margin="2.5,0,2.5,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition/>
                 <ColumnDefinition/>
             </Grid.ColumnDefinitions>
-            <Button Name="addVendorFilesButton" Click="AddVendorFiles">
+            <Button Name="addVendorFilesButton" Click="AddVendorFiles" Margin="2.5,0,2.5,5">
                 Add vendor files
             </Button>
-            <TextBlock Grid.Column="1" TextAlignment="Center">
+            <TextBlock Grid.Column="1" TextAlignment="Center" Margin="2.5,0,2.5,5">
                 <Hyperlink NavigateUri="{Binding StandardMappingsUri}" RequestNavigate="RequestNavigate">
                     Edit standard mappings
                 </Hyperlink>
             </TextBlock>
-            <TextBlock  Grid.Column="2" TextAlignment="Center">
+            <TextBlock  Grid.Column="2" TextAlignment="Center" Margin="2.5,0,2.5,5">
                 <Hyperlink NavigateUri="{Binding AdvancedMappingsUri}" RequestNavigate="RequestNavigate">
                     Edit advanced mappings
                 </Hyperlink>
             </TextBlock>
-            <Button Grid.Column="3" Click="RefreshMappings">
+            <Button Grid.Column="3" Click="RefreshMappings" Margin="2.5,0,2.5,5">
                 Refresh mappings
             </Button>
-            <Button Grid.Column="4" Click="Stage">
+            <Button Grid.Column="4" Click="Stage" Margin="2.5,0,2.5,5">
                 Stage
             </Button>
         </Grid>
