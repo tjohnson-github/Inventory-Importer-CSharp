@@ -20,5 +20,11 @@ namespace InventoryImporterCSharp
             StagingWindow stagingWindow = new();
             stagingWindow.Show();
         }
+
+        private void FindAvailableItemNumbers(object sender, RoutedEventArgs e)
+        {
+            AvailableItemNumbersWindow availableItemNumbersWindow = new();
+            availableItemNumbersWindow.Show();
+        }
     }
 }
