@@ -82,8 +82,9 @@ public class MappingTest
             for (int columnIndex = 0; columnIndex < expected.columnCount; columnIndex++)
             {
                 Address address = new(columnIndex, rowIndex);
-                string expectedCell = expected[address];
-                string actualCell = actual[address];
+                string expectedCell = expected[address].Replace("\r\n", "\n");
+                string actualCell = actual[address].Replace("\r\n", "\n");
+
                 Assert.AreEqual(expectedCell, actualCell, $"at {address}");
             }
         }

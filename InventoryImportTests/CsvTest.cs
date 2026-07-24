@@ -24,7 +24,7 @@ namespace InventoryImportTests
 
             using StringReader stringReader = new(original.ToString());
 
-            Table copy = CSV.ReadFromStream(stringReader);
+            Table copy = CSV.ReadTextReader(stringReader);
 
             MappingTest.AssertEqual(
                 original,

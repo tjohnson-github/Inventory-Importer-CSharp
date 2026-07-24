@@ -16,7 +16,7 @@ namespace LibInventoryImport
         public static IEnumerable<Location> GetLocations(SqlConnection connection)
         {
             using SqlCommand command = new(
-                "SELECT LOC_ID, DESCR FROM JFGC.dbo.IM_LOC;",
+                "SELECT LOC_ID, DESCR FROM JFGC.dbo.IM_LOC WHERE LEN(LOC_ID) = 6",
                 connection
             );
 

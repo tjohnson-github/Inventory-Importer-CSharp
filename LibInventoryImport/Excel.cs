@@ -18,6 +18,14 @@ namespace LibInventoryImport
             return CreateFromExcelSpreadsheet(worksheet);
         }
 
+        public static Table ReadFromStream(Stream stream)
+        {
+            using XLWorkbook workbook = new(stream);
+            IXLWorksheet worksheet = workbook.Worksheets.First();
+
+            return CreateFromExcelSpreadsheet(worksheet);
+        }
+
         public static Table CreateFromExcelSpreadsheet(IXLWorksheet worksheet)
         {
             IXLCell lastCell = worksheet.LastCellUsed();

@@ -63,6 +63,13 @@ namespace LibInventoryImport
                 _ => CSV.ReadFile(filename)
             };
 
+        public static Table ReadStream(Stream stream, string extension)
+            => extension switch
+            {
+                ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Excel.ReadFromStream(stream),
+                _ => CSV.ReadStream(stream)
+            };
+
         public override string ToString()
         {
             using StringWriter stringWriter = new();
