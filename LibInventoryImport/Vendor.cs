@@ -13,7 +13,7 @@ namespace LibInventoryImport
         public static IEnumerable<Vendor> GetVendors(SqlConnection connection)
         {
             using SqlCommand command = new(
-                "SELECT VEND_NO, NAM FROM JFGC.dbo.PO_VEND;",
+                "SELECT VEND_NO, NAM FROM JFGC.dbo.PO_VEND WHERE LEN(VEND_NO) = 6",
                 connection
             );
 
