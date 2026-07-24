@@ -99,7 +99,7 @@ namespace EmailImporter
             }
             else
             {
-                result = "No processed.";
+                result = "No attachments processed.";
             }
 
             IMailFolder all = imapClient.GetFolder(SpecialFolder.All)
