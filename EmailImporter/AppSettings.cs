@@ -30,5 +30,8 @@ namespace EmailImporter
 
         [Required(AllowEmptyStrings = false)]
         public string SubscriberEmail { get; set; } = string.Empty;
+
+        [Required]
+        public Dictionary<string, VendorSettings> VendorSettings { get; set; } = [];
     }
 }

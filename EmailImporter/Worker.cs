@@ -21,19 +21,29 @@ namespace EmailImporter
                 options.Value.SqlConnectionString
             );
 
+            Dictionary<string, Vendor> vendorsByEmail = options.Value.VendorSettings
+                .Select(pair => new KeyValuePair<string, Vendor>(
+                    pair.Key,
+                    importer.vendors.First(v => v.VEND_NO.Equals(pair.Value.VendorNumber))
+                ))
+                .ToDictionary();
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 if (logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
-                    DoWork(importer);
+                    logger.LogInformation("DoWork started at {time}.", DateTimeOffset.Now);
+                    string result = DoWork(importer, vendorsByEmail);
+                    logger.LogInformation("DoWork finished at {time}. {result}.", DateTimeOffset.Now, result);
                 }
                 await Task.Delay(300000, stoppingToken);
             }
         }
 
-        private void DoWork(Importer importer)
+        private string DoWork(Importer importer, Dictionary<string, Vendor> vendorsByEmail)
         {
+            string result;
+
             DateTime dateTime = DateTime.Now;
 
             using ImapClient imapClient = new();
@@ -44,13 +54,18 @@ namespace EmailImporter
             smtpClient.Connect("smtp.gmail.com", 587);
             smtpClient.Authenticate(options.Value.GmailUsername, options.Value.GmailPassword);
 
-            IList<UniqueId> uids = RetrieveEmailUids(imapClient, options.Value.Alias);
+            IList<UniqueId> uids = RetrieveEmailUidsFromInbox(imapClient, options.Value.Alias);
 
-            List<KeyValuePair<string, Table>> attachments = RetrieveAttachments(imapClient, uids);
+            if (uids.Count == 0)
+            {
+                return $"No emails processed.";
+            }
+
+            List<Tuple<string, string, Table>> attachments = RetrieveAttachments(imapClient, uids);
 
             if (attachments.Count != 0)
             {
-                IEnumerable<Mapper> mappers = GetMappers(importer, attachments);
+                IEnumerable<Mapper> mappers = GetMappers(importer, attachments, options.Value.VendorSettings, vendorsByEmail);
 
                 if (mappers.Count() != 0)
                 {
@@ -63,45 +78,51 @@ namespace EmailImporter
                             throw new Exception("Expected no more than one output table!");
                         }
 
-                        Console.WriteLine(outputTables.Values.First());
-
-                        /* Notify(
+                        Notify(
                             smtpClient,
                             outputTables.Values.First(),
                             options.Value.Alias,
                             options.Value.SubscriberEmail
-                        ); */
+                        );
+
+                        result = "Notified subscriber.";
+                    }
+                    else
+                    {
+                        result = "No output tables generated.";
                     }
                 }
+                else
+                {
+                    result = "No mappers generated.";
+                }
+            }
+            else
+            {
+                result = "No processed.";
             }
 
             IMailFolder all = imapClient.GetFolder(SpecialFolder.All)
                 ?? throw new NullReferenceException("imapClient.GetFolder(SpecialFolder.All)");
 
-            imapClient.Inbox.Open(FolderAccess.ReadWrite);
-
             foreach (UniqueId uid in uids)
             {
                 imapClient.Inbox.MoveTo(uid, all);
             }
+
+            return result;
         }
 
-        private static IList<UniqueId> RetrieveEmailUids(ImapClient client, string alias)
+        private static IList<UniqueId> RetrieveEmailUidsFromInbox(ImapClient client, string alias)
         {
             SearchQuery query = SearchQuery.ToContains(alias);
-
-            IMailFolder all = client.GetFolder(SpecialFolder.All)
-                ?? throw new NullReferenceException("client.GetFolder(SpecialFolder.All)");
-
-            all.Open(FolderAccess.ReadWrite);
             client.Inbox.Open(FolderAccess.ReadWrite);
-
             return client.Inbox.Search(query);
         }
 
-        private static List<KeyValuePair<string, Table>> RetrieveAttachments(ImapClient client,IList<UniqueId> uids)
+        private static List<Tuple<string, string, Table>> RetrieveAttachments(ImapClient client, IList<UniqueId> uids)
         {
-            List<KeyValuePair<string, Table>> attachments = [];
+            List<Tuple<string, string, Table>> attachments = [];
 
             foreach (UniqueId uid in uids)
             {
@@ -143,7 +164,11 @@ namespace EmailImporter
                                         table = Table.ReadStream(stream, extension);
                                     }
 
-                                    attachments.Add(new(filename, table));
+                                    attachments.Add(new(
+                                        ((MailboxAddress)message.From.First(m => m is MailboxAddress)).Address,
+                                        filename,
+                                        table
+                                    ));
                                 }
 
                                 break;
@@ -155,39 +180,54 @@ namespace EmailImporter
             return attachments;
         }
 
-        private static IEnumerable<Mapper> GetMappers(Importer importer, List<KeyValuePair<string, Table>> attachments)
+        private IEnumerable<Mapper> GetMappers(
+            Importer importer,
+            List<Tuple<string, string, Table>> attachments,
+            Dictionary<string, VendorSettings> vendorInfos,
+            Dictionary<string, Vendor> vendorsByEmail
+        )
         {
             IEnumerable<Mapper?> mappers = attachments.Select((attachment) =>
             {
-                Mapping? mapping = importer.mappings.FirstOrDefault(
-                    mapping => mapping?.Matches(attachment.Value)
-                        ?? throw new NullReferenceException("mapping"),
-                    null
-                );
-
-                Mapper? mapper = null;
-
-                if (mapping != null)
+                if (
+                    vendorInfos.TryGetValue(attachment.Item1, out VendorSettings? vendorSettings)
+                    && vendorsByEmail.TryGetValue(attachment.Item1, out Vendor? vendor)
+                )
                 {
-                    FilenameUtil.GuessMappingParameters(
-                        importer,
-                        attachment.Key,
-                        out Department department,
-                        out Vendor vendor,
-                        out string vendorName
+                    Mapping? mapping = importer.mappings.FirstOrDefault(
+                        mapping => mapping?.Matches(attachment.Item3)
+                            ?? throw new NullReferenceException("mapping"),
+                        null
                     );
 
-                    mapper = new(
-                         attachment.Value,
-                         mapping,
-                         vendor,
-                         department,
-                         TaxCode.TX,
-                         [ dummyLocation ]
-                     );
+                    Mapper? mapper = null;
+
+                    if (mapping != null)
+                    {
+                        mapper = new(
+                             attachment.Item3,
+                             mapping,
+                             vendor
+                                ?? throw new NullReferenceException("vendor"),
+                             vendorSettings?.Department
+                                ?? throw new NullReferenceException("vendorSettings"),
+                             TaxCode.TX,
+                             [dummyLocation]
+                        );
+                    }
+                    else if (logger.IsEnabled(LogLevel.Warning))
+                    {
+                        logger.LogWarning("No mapping found for {filename} despite the fact that vendor settings were found for {email}", attachment.Item2, attachment.Item1);
+                    }
+
+                    return mapper;
+                }
+                else if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("No vendor settings found for {email}", attachment.Item1);
                 }
 
-                return mapper;
+                return null;
             });
 
             return mappers
@@ -216,8 +256,6 @@ namespace EmailImporter
             message.Body = builder.ToMessageBody();
 
             client.Send(message);
-
-            Console.WriteLine("Sent to " + subscriberEmail);
         }
     }
 }
