@@ -41,3 +41,5 @@ To use the automtic email importer service, you'll need to set your Google appli
   }
 }
 ```
+
+When installing the EmailImporter as a service, you can create a private key file with `gcloud iam service-accounts keys create private-key.json --iam-account=<iam account>`, then open regedit to `Computer\HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\Email Importer`, add a multi-string value called `Environment`, and add `GOOGLE_APPLICATION_CREDENTIALS=<path to the private key file you just created>` to set up Google application default credentials.

@@ -15,29 +15,47 @@ namespace EmailImporter
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            Importer importer = new(
-                options.Value.StandardMappingsSpreadsheetId,
-                options.Value.AdvancedMappingsSpreadsheetId,
-                options.Value.PrePricedItemsSpreadsheetId,
-                options.Value.SqlConnectionString
-            );
-
-            Dictionary<string, Vendor> vendorsByEmail = options.Value.VendorSettings
-                .Select(pair => new KeyValuePair<string, Vendor>(
-                    pair.Key,
-                    importer.vendors.First(v => v.VEND_NO.Equals(pair.Value.VendorNumber))
-                ))
-                .ToDictionary();
-
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
                 if (logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("DoWork started at {time}.", DateTimeOffset.Now);
-                    string result = DoWork(importer, vendorsByEmail);
-                    logger.LogInformation("DoWork finished at {time}. {result}.", DateTimeOffset.Now, result);
+                    logger.LogInformation("Loading mappings, pre-priced items, vendors and locations...");
                 }
-                await Task.Delay(300000, stoppingToken);
+
+                Importer importer = new(
+                    options.Value.StandardMappingsSpreadsheetId,
+                    options.Value.AdvancedMappingsSpreadsheetId,
+                    options.Value.PrePricedItemsSpreadsheetId,
+                    options.Value.SqlConnectionString
+                );
+
+                Dictionary<string, Vendor> vendorsByEmail = options.Value.VendorSettings
+                    .Select(pair => new KeyValuePair<string, Vendor>(
+                        pair.Key,
+                        importer.vendors.First(v => v.VEND_NO.Equals(pair.Value.VendorNumber))
+                    ))
+                    .ToDictionary();
+
+                while (!stoppingToken.IsCancellationRequested)
+                {
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation("DoWork started at {time}.", DateTimeOffset.Now);
+                        string result = DoWork(importer, vendorsByEmail);
+                        logger.LogInformation("DoWork finished at {time}. {result}", DateTimeOffset.Now, result);
+                    }
+                    await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // When the stopping token is canceled, for example, a call made from services.msc,
+                // we shouldn't exit with a non-zero exit code. In other words, this is expected...
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "{Message}", ex.Message);
+                Environment.Exit(1);
             }
         }
 
