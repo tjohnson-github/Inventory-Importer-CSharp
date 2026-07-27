@@ -12,5 +12,8 @@ namespace EmailImporter
 
         [Required]
         public Department Department { get; set; }
+
+        [Required]
+        public TaxCode TaxCode { get; set; }
     }
 }

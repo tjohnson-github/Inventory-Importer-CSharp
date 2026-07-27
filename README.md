@@ -34,7 +34,8 @@ To use the automtic email importer service, you'll need to set your Google appli
     "VendorSettings": {
       "<a vendor's email address>": {
         "VendorNumber": "<the vendor number>",
-        "Department": <the department number>
+        "Department": <the department number>,
+		"TaxCode": "<a tax code>"
       }
     }
   }

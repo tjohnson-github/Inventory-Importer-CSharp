@@ -242,7 +242,8 @@ namespace EmailImporter
                                     ?? throw new NullReferenceException("vendor"),
                                  vendorSettings?.Department
                                     ?? throw new NullReferenceException("vendorSettings"),
-                                 TaxCode.TX,
+                                 vendorSettings?.TaxCode
+                                    ?? throw new NullReferenceException("vendorSettings"),
                                  [dummyLocation]
                             )
                        ));
@@ -295,7 +296,7 @@ namespace EmailImporter
                 stringBuilder.AppendLine();
                 foreach ((_, string filename, MimeEntity attachment, Mapper mapper) in grouping)
                 {
-                    stringBuilder.AppendLine($"Attachment: {filename} (vendor {mapper.vendor}, department {(int)mapper.department})");
+                    stringBuilder.AppendLine($"Attachment: {filename} (vendor {mapper.vendor}, department {(int)mapper.department}, tax code {mapper.taxCode})");
                     builder.Attachments.Add(attachment);
                 }
             }
