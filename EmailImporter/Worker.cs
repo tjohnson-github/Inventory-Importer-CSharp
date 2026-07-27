@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Drawing.Charts;
 using LibInventoryImport;
 using MailKit;
 using MailKit.Net.Imap;
@@ -315,6 +316,17 @@ namespace EmailImporter
                 {
                     stringBuilder.AppendLine($"Attachment: {filename} (vendor {mapper.vendor}, department {(int)mapper.department}, tax code {mapper.taxCode})");
                     builder.Attachments.Add(attachment);
+                }
+            }
+
+            if (outputTable.warnings.Any())
+            {
+                stringBuilder.AppendLine();
+                stringBuilder.AppendLine();
+                stringBuilder.AppendLine("Warnings in staged file:");
+                foreach ((Address address, string warning) in outputTable.warnings)
+                {
+                    stringBuilder.AppendLine($"{address}: {warning}");
                 }
             }
 
