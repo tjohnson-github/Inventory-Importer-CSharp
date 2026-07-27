@@ -263,7 +263,7 @@ namespace EmailImporter
             return mappers;
         }
 
-        private static void Notify(SmtpClient client, MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
+        public static MimeMessage CreateMessage(MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
         {
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(null, alias));
@@ -311,10 +311,15 @@ namespace EmailImporter
 
             message.Body = builder.ToMessageBody();
 
-            client.Send(message);
+            return message;
         }
 
-        private static string GetFromEmail(MimeMessage message)
+        private static void Notify(SmtpClient client, MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
+        {
+            client.Send(CreateMessage(outputTable, mappers, alias, subscriberEmail));
+        }
+
+        public static string GetFromEmail(MimeMessage message)
             => ((MailboxAddress)message.From.First(m => m is MailboxAddress)).Address;
     }
 }
