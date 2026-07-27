@@ -5,6 +5,7 @@ using MailKit.Net.Smtp;
 using MailKit.Search;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using System.Text;
 
 namespace EmailImporter
 {
@@ -61,15 +62,20 @@ namespace EmailImporter
                 return $"No emails processed.";
             }
 
-            List<Tuple<string, string, Table>> attachments = RetrieveAttachments(imapClient, uids);
+            List<Tuple<MimeMessage, string, MimeEntity>> attachments = RetrieveAttachments(imapClient, uids);
 
             if (attachments.Count != 0)
             {
-                IEnumerable<Mapper> mappers = GetMappers(importer, attachments, options.Value.VendorSettings, vendorsByEmail);
+                List<Tuple<MimeMessage, string, MimeEntity, Table>> tables = RetrieveTables(attachments);
+                List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers = GetMappers(importer, tables, options.Value.VendorSettings, vendorsByEmail);
 
                 if (mappers.Count() != 0)
                 {
-                    Dictionary<Location, MappedTable> outputTables = Mapping.Map(dateTime, mappers, importer.prePricedItems);
+                    Dictionary<Location, MappedTable> outputTables = Mapping.Map(
+                        dateTime,
+                        mappers.Select(mapper => mapper.Item4),
+                        importer.prePricedItems
+                    );
 
                     if (outputTables.Count != 0)
                     {
@@ -81,6 +87,7 @@ namespace EmailImporter
                         Notify(
                             smtpClient,
                             outputTables.Values.First(),
+                            mappers,
                             options.Value.Alias,
                             options.Value.SubscriberEmail
                         );
@@ -120,9 +127,9 @@ namespace EmailImporter
             return client.Inbox.Search(query);
         }
 
-        private static List<Tuple<string, string, Table>> RetrieveAttachments(ImapClient client, IList<UniqueId> uids)
+        private static List<Tuple<MimeMessage, string, MimeEntity>> RetrieveAttachments(ImapClient client, IList<UniqueId> uids)
         {
-            List<Tuple<string, string, Table>> attachments = [];
+            List<Tuple<MimeMessage, string, MimeEntity>> attachments = [];
 
             foreach (UniqueId uid in uids)
             {
@@ -141,35 +148,11 @@ namespace EmailImporter
                             case ".xltm":
                             case ".csv":
 
-                                bool base64 = bodyPart.Headers
-                                    .FirstOrDefault(header => header.Id == HeaderId.ContentTransferEncoding)?.Value
-                                    == "base64";
-
-                                using (MemoryStream stream = new())
-                                {
-                                    bodyPart.WriteTo(FormatOptions.Default, stream, true);
-                                    stream.Seek(0L, SeekOrigin.Begin);
-
-                                    Table table;
-
-                                    if (base64)
-                                    {
-                                        using StreamReader streamReader = new(stream);
-                                        byte[] decoded = Convert.FromBase64String(streamReader.ReadToEnd());
-                                        using MemoryStream decodedStream = new(decoded);
-                                        table = Table.ReadStream(decodedStream, extension);
-                                    }
-                                    else
-                                    {
-                                        table = Table.ReadStream(stream, extension);
-                                    }
-
-                                    attachments.Add(new(
-                                        ((MailboxAddress)message.From.First(m => m is MailboxAddress)).Address,
-                                        filename,
-                                        table
-                                    ));
-                                }
+                                attachments.Add(new(
+                                    message,
+                                    filename,
+                                    bodyPart
+                                ));
 
                                 break;
                         }
@@ -180,72 +163,144 @@ namespace EmailImporter
             return attachments;
         }
 
-        private IEnumerable<Mapper> GetMappers(
+        private static List<Tuple<MimeMessage, string, MimeEntity, Table>> RetrieveTables(List<Tuple<MimeMessage, string, MimeEntity>> attachments)
+        {
+            List<Tuple<MimeMessage, string, MimeEntity, Table>> tables = [];
+
+            foreach ((MimeMessage message, string filename, MimeEntity attachment) in attachments)
+            {
+                bool base64 = attachment.Headers
+                    .FirstOrDefault(header => header.Id == HeaderId.ContentTransferEncoding)?.Value
+                    == "base64";
+
+                using MemoryStream stream = new();
+                attachment.WriteTo(FormatOptions.Default, stream, true);
+                stream.Seek(0L, SeekOrigin.Begin);
+
+                Table table;
+
+                string extension = Path.GetExtension(filename);
+
+                if (base64)
+                {
+                    using StreamReader streamReader = new(stream);
+                    byte[] decoded = Convert.FromBase64String(streamReader.ReadToEnd());
+                    using MemoryStream decodedStream = new(decoded);
+                    table = Table.ReadStream(decodedStream, extension);
+                }
+                else
+                {
+                    table = Table.ReadStream(stream, extension);
+                }
+
+                tables.Add(new(
+                    message,
+                    filename,
+                    attachment,
+                    table
+                ));
+            }
+
+            return tables;
+        }
+
+
+        private List<Tuple<MimeMessage, string, MimeEntity, Mapper>> GetMappers(
             Importer importer,
-            List<Tuple<string, string, Table>> attachments,
+            List<Tuple<MimeMessage, string, MimeEntity, Table>> tables,
             Dictionary<string, VendorSettings> vendorInfos,
             Dictionary<string, Vendor> vendorsByEmail
         )
         {
-            IEnumerable<Mapper?> mappers = attachments.Select((attachment) =>
+            List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers = [];
+
+            foreach ((MimeMessage message, string filename, MimeEntity attachment, Table table) in tables)
             {
+                string email = GetFromEmail(message);
+
                 if (
-                    vendorInfos.TryGetValue(attachment.Item1, out VendorSettings? vendorSettings)
-                    && vendorsByEmail.TryGetValue(attachment.Item1, out Vendor? vendor)
+                    vendorInfos.TryGetValue(email, out VendorSettings? vendorSettings)
+                    && vendorsByEmail.TryGetValue(email, out Vendor? vendor)
                 )
                 {
                     Mapping? mapping = importer.mappings.FirstOrDefault(
-                        mapping => mapping?.Matches(attachment.Item3)
+                        mapping => mapping?.Matches(table)
                             ?? throw new NullReferenceException("mapping"),
                         null
                     );
 
-                    Mapper? mapper = null;
-
                     if (mapping != null)
                     {
-                        mapper = new(
-                             attachment.Item3,
-                             mapping,
-                             vendor
-                                ?? throw new NullReferenceException("vendor"),
-                             vendorSettings?.Department
-                                ?? throw new NullReferenceException("vendorSettings"),
-                             TaxCode.TX,
-                             [dummyLocation]
-                        );
+                        mappers.Add(new(
+                            message,
+                            filename,
+                            attachment,
+                            new(
+                                 table,
+                                 mapping,
+                                 vendor
+                                    ?? throw new NullReferenceException("vendor"),
+                                 vendorSettings?.Department
+                                    ?? throw new NullReferenceException("vendorSettings"),
+                                 TaxCode.TX,
+                                 [dummyLocation]
+                            )
+                       ));
                     }
                     else if (logger.IsEnabled(LogLevel.Warning))
                     {
-                        logger.LogWarning("No mapping found for {filename} despite the fact that vendor settings were found for {email}", attachment.Item2, attachment.Item1);
+                        logger.LogWarning("No mapping found for {filename} despite the fact that vendor settings were found for {email}", filename, email);
                     }
-
-                    return mapper;
                 }
                 else if (logger.IsEnabled(LogLevel.Information))
                 {
-                    logger.LogInformation("No vendor settings found for {email}", attachment.Item1);
+                    logger.LogInformation("No vendor settings found for {email}", email);
                 }
+            }
+            ;
 
-                return null;
-            });
-
-            return mappers
-                .Where(mapper => mapper != null)
-                .Select(mapper => mapper ?? throw new NullReferenceException("mapper"));
+            return mappers;
         }
 
-        private static void Notify(SmtpClient client, MappedTable outputTable, string alias, string subscriberEmail)
+        private static void Notify(SmtpClient client, MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
         {
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(null, alias));
             message.To.Add(new MailboxAddress(null, subscriberEmail));
             message.Subject = "New vendor files";
 
-            BodyBuilder builder = new()
+            StringBuilder stringBuilder = new();
+            stringBuilder.AppendLine("One or more new vendor files were received by vendorconf@johnsonsflorists.com. These files and their staged counterpart has been attached to this email.");
+
+            BodyBuilder builder = new();
+
+            foreach (
+                IGrouping<MimeMessage, Tuple<MimeMessage, string, MimeEntity, Mapper>> grouping
+                in mappers.GroupBy(m => m.Item1)
+            )
             {
-                TextBody = "One or more new vendor files were received by vendorconf@johnsonsflorists.com. Their staged counterpart has been attached to this email."
-            };
+                stringBuilder.AppendLine();
+                stringBuilder.AppendLine();
+                stringBuilder.AppendLine($"Email received from {GetFromEmail(grouping.Key)}:");
+
+                if (!string.IsNullOrWhiteSpace(grouping.Key.TextBody))
+                {
+                    stringBuilder.AppendLine();
+                    foreach (ReadOnlySpan<char> line in grouping.Key.TextBody.EnumerateLines())
+                    {
+                        stringBuilder.AppendLine($"> {line}");
+                    }
+                }
+
+                stringBuilder.AppendLine();
+                foreach ((_, string filename, MimeEntity attachment, Mapper mapper) in grouping)
+                {
+                    stringBuilder.AppendLine($"Attachment: {filename} (vendor {mapper.vendor}, department {(int)mapper.department})");
+                    builder.Attachments.Add(attachment);
+                }
+            }
+
+            builder.TextBody = stringBuilder.ToString();
 
             using MemoryStream stream = new();
             using StreamWriter writer = new(stream);
@@ -257,5 +312,8 @@ namespace EmailImporter
 
             client.Send(message);
         }
+
+        private static string GetFromEmail(MimeMessage message)
+            => ((MailboxAddress)message.From.First(m => m is MailboxAddress)).Address;
     }
 }
