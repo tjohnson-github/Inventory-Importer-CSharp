@@ -163,7 +163,7 @@ namespace EmailImporter
             return attachments;
         }
 
-        private static List<Tuple<MimeMessage, string, MimeEntity, Table>> RetrieveTables(List<Tuple<MimeMessage, string, MimeEntity>> attachments)
+        public static List<Tuple<MimeMessage, string, MimeEntity, Table>> RetrieveTables(List<Tuple<MimeMessage, string, MimeEntity>> attachments)
         {
             List<Tuple<MimeMessage, string, MimeEntity, Table>> tables = [];
 
@@ -258,7 +258,6 @@ namespace EmailImporter
                     logger.LogInformation("No vendor settings found for {email}", email);
                 }
             }
-            ;
 
             return mappers;
         }
