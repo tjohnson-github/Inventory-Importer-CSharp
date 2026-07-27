@@ -31,10 +31,16 @@ namespace LibInventoryImport
         public static Table ReadFile(string filename)
         {
             using StreamReader streamReader = new(filename);
-            return ReadFromStream(streamReader);
+            return ReadTextReader(streamReader);
         }
 
-        public static Table ReadFromStream(TextReader reader)
+        public static Table ReadStream(Stream stream)
+        {
+            using StreamReader streamReader = new(stream);
+            return ReadTextReader(streamReader);
+        }
+
+        public static Table ReadTextReader(TextReader reader)
         {
             List<List<string>> data = [];
 

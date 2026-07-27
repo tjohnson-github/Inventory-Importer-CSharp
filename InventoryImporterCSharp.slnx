@@ -1,4 +1,8 @@
 <Solution>
+  <Project Path="EmailImporter/EmailImporter.csproj" Id="8a8412d3-e450-4f5f-8f11-1430f403a3ec" />
+  <Project Path="EmailImporterInstaller/EmailImporterInstaller.vdproj" Type="Installer">
+    <Build />
+  </Project>
   <Project Path="InventoryImporterCSharp/InventoryImporterCSharp.csproj" />
   <Project Path="InventoryImportTests/InventoryImportTests.csproj" Id="7d02e7f9-473d-49c0-9f6f-febebc6e0a7c" />
   <Project Path="LibInventoryImport/LibInventoryImport.csproj" Id="778ca684-2a0e-43ab-b569-2ff688e54adf" />

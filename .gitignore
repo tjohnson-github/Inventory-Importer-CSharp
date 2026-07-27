@@ -429,3 +429,5 @@ FodyWeavers.xsd
 *.msp
 
 App.config
+appsettings.json
+appsettings.Development.json

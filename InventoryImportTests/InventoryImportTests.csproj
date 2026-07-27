@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\EmailImporter\EmailImporter.csproj" />
     <ProjectReference Include="..\LibInventoryImport\LibInventoryImport.csproj" />
   </ItemGroup>
 
