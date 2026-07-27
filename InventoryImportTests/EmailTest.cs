@@ -22,7 +22,7 @@ namespace InventoryImportTests
 
             Assert.HasCount(1, tables);
 
-            MappingTest.AssertEqual(
+            TestUtil.AssertEqual(
                 Table.ReadFile("CsvTest.csv"),
                 tables[0].Item4
             );

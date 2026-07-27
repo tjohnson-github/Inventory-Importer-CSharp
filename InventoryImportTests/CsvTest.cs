@@ -9,7 +9,7 @@ namespace InventoryImportTests
         [TestMethod]
         public void TestCsvExcelEquality()
         {
-            MappingTest.AssertEqual(
+            TestUtil.AssertEqual(
                 Table.ReadFile("CsvTest.xlsx"),
                 Table.ReadFile("CsvTest.csv")
             );
@@ -26,7 +26,7 @@ namespace InventoryImportTests
 
             Table copy = CSV.ReadTextReader(stringReader);
 
-            MappingTest.AssertEqual(
+            TestUtil.AssertEqual(
                 original,
                 copy
             );
