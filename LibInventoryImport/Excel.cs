@@ -10,20 +10,24 @@ namespace LibInventoryImport
             workbook.SaveAs(filename);
         }
 
-        public static Table ReadFile(string filename)
+        public static IEnumerable<KeyValuePair<string, Table>> ReadFile(string filename)
         {
             using XLWorkbook workbook = new(filename);
-            IXLWorksheet worksheet = workbook.Worksheets.First();
 
-            return CreateFromExcelSpreadsheet(worksheet);
+            foreach (IXLWorksheet worksheet in workbook.Worksheets)
+            {
+                yield return new(worksheet.Name, CreateFromExcelSpreadsheet(worksheet));
+            }
         }
 
-        public static Table ReadFromStream(Stream stream)
+        public static IEnumerable<KeyValuePair<string, Table>> ReadFromStream(Stream stream)
         {
             using XLWorkbook workbook = new(stream);
-            IXLWorksheet worksheet = workbook.Worksheets.First();
 
-            return CreateFromExcelSpreadsheet(worksheet);
+            foreach (IXLWorksheet worksheet in workbook.Worksheets)
+            {
+                yield return new(worksheet.Name, CreateFromExcelSpreadsheet(worksheet));
+            }
         }
 
         public static Table CreateFromExcelSpreadsheet(IXLWorksheet worksheet)

@@ -23,7 +23,7 @@ namespace EmailImporter
                     logger.LogInformation("Loading mappings, pre-priced items, vendors and locations...");
                 }
 
-                Importer importer = new(
+                Importer importer = Importer.Create(
                     options.Value.StandardMappingsSpreadsheetId,
                     options.Value.AdvancedMappingsSpreadsheetId,
                     options.Value.PrePricedItemsSpreadsheetId,
@@ -242,13 +242,7 @@ namespace EmailImporter
                     && vendorsByEmail.TryGetValue(email, out Vendor? vendor)
                 )
                 {
-                    Mapping? mapping = importer.mappings.FirstOrDefault(
-                        mapping => mapping?.Matches(table)
-                            ?? throw new NullReferenceException("mapping"),
-                        null
-                    );
-
-                    if (mapping != null)
+                    if (importer.GetMapping(table) is Mapping mapping)
                     {
                         mappers.Add(new(
                             message,

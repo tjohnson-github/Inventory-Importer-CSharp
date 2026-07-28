@@ -1,6 +1,6 @@
-﻿UPC,Qty Ord.,Description,Cost,Retail,Image Url
-someinvalidupc,6,Glass Terrarium Dome,18.57,39.99,
-867-5309,6,Glass Terrarium Teardrop,18.57,39.99,
-7-59834-90404-5,-7,Glass Terrarium Atrium,someinvalidprice,0,
-7-59834-90405-2,2,Glass Terrarium Greenhouse,32.15,59.99,
-657363840790,1,Abelia Sweet Emotion,0.01,,
+﻿UPC,Description,Cost,Quantity,Manufacturer #,Url-link to Picture,MAP Retail
+someinvalidupc,Glass Terrarium Dome,18.57,6,,,39.99
+867-5309,Glass Terrarium Teardrop,18.57,6,,,39.99
+759834904045,Glass Terrarium Atrium,someinvalidprice,-7,,,0
+759834904052,Glass Terrarium Greenhouse,32.15,2,,,59.99
+657363840790,Abelia Sweet Emotion,0.01,1,,,

@@ -37,10 +37,7 @@ namespace InventoryImporterCSharp
 
         public void FindMapping()
         {
-            mapping = Staging.importer.mappings.FirstOrDefault(
-                mapping => mapping.Matches(sourceTable),
-                null
-            );
+            mapping = Staging.importer.GetMapping(sourceTable);
         }
 
         public override string ToString() => Filename;

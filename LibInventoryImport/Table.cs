@@ -59,14 +59,14 @@ namespace LibInventoryImport
         public static Table ReadFile(string filename)
             => Path.GetExtension(filename) switch
             {
-                ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Excel.ReadFile(filename),
+                ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Excel.ReadFile(filename).First().Value,
                 _ => CSV.ReadFile(filename)
             };
 
         public static Table ReadStream(Stream stream, string extension)
             => extension switch
             {
-                ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Excel.ReadFromStream(stream),
+                ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Excel.ReadFromStream(stream).First().Value,
                 _ => CSV.ReadStream(stream)
             };
 

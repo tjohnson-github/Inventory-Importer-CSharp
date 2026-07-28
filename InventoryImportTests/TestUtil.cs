@@ -20,5 +20,16 @@ namespace InventoryImportTests
                 }
             }
         }
+
+        public static Importer CreateImporter()
+            => Importer.Create(
+                Excel.ReadFile("JFGC Formatting Rubrics.xlsx")
+                    .Select(worksheet => worksheet.Value),
+                Excel.ReadFile("JFGC Single Product Multiple Rows Transformer.xlsx"),
+                Excel.ReadFile("Quality 2026.xlsx")
+                    .Select(worksheet => worksheet.Value),
+                [ new("001010", "ARETT") ],
+                [ new("0", "Olney") ]
+            );
     }
 }
