@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using LibInventoryImport;
 using MailKit;
@@ -30,12 +31,10 @@ namespace EmailImporter
                     options.Value.SqlConnectionString
                 );
 
-                Dictionary<string, Vendor> vendorsByEmail = options.Value.VendorSettings
-                    .Select(pair => new KeyValuePair<string, Vendor>(
-                        pair.Key,
-                        importer.vendors.First(v => v.VEND_NO.Equals(pair.Value.VendorNumber))
-                    ))
-                    .ToDictionary();
+                Dictionary<string, Vendor> vendorsByEmail = GetVendorsByEmail(
+                    importer,
+                    options.Value.VendorSettings
+                );
 
                 while (!stoppingToken.IsCancellationRequested)
                 {
@@ -59,6 +58,14 @@ namespace EmailImporter
                 Environment.Exit(1);
             }
         }
+
+        public static Dictionary<string, Vendor> GetVendorsByEmail(Importer importer, Dictionary<string, VendorSettings> vendorSettings)
+            => vendorSettings
+                .Select(pair => new KeyValuePair<string, Vendor>(
+                    pair.Key,
+                    importer.vendors.First(v => v.VEND_NO.Equals(pair.Value.VendorNumber))
+                ))
+                .ToDictionary();
 
         private string DoWork(Importer importer, Dictionary<string, Vendor> vendorsByEmail)
         {
@@ -86,7 +93,7 @@ namespace EmailImporter
             if (attachments.Count != 0)
             {
                 List<Tuple<MimeMessage, string, MimeEntity, Table>> tables = RetrieveTables(attachments);
-                List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers = GetMappers(importer, tables, options.Value.VendorSettings, vendorsByEmail);
+                List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers = GetMappers(logger, importer, tables, options.Value.VendorSettings, vendorsByEmail);
 
                 if (mappers.Count() != 0)
                 {
@@ -193,24 +200,14 @@ namespace EmailImporter
                     == "base64";
 
                 using MemoryStream stream = new();
-                attachment.WriteTo(FormatOptions.Default, stream, true);
+
+                IMimeContent content = ((MimePart)attachment).Content
+                    ?? throw new NullReferenceException("Content");
+                content.DecodeTo(stream);
+
                 stream.Seek(0L, SeekOrigin.Begin);
 
-                Table table;
-
-                string extension = Path.GetExtension(filename);
-
-                if (base64)
-                {
-                    using StreamReader streamReader = new(stream);
-                    byte[] decoded = Convert.FromBase64String(streamReader.ReadToEnd());
-                    using MemoryStream decodedStream = new(decoded);
-                    table = Table.ReadStream(decodedStream, extension);
-                }
-                else
-                {
-                    table = Table.ReadStream(stream, extension);
-                }
+                Table table = Table.ReadStream(stream, Path.GetExtension(filename));
 
                 tables.Add(new(
                     message,
@@ -224,7 +221,8 @@ namespace EmailImporter
         }
 
 
-        private List<Tuple<MimeMessage, string, MimeEntity, Mapper>> GetMappers(
+        public static List<Tuple<MimeMessage, string, MimeEntity, Mapper>> GetMappers(
+            ILogger<Worker> logger,
             Importer importer,
             List<Tuple<MimeMessage, string, MimeEntity, Table>> tables,
             Dictionary<string, VendorSettings> vendorInfos,

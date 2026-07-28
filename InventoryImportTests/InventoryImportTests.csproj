@@ -39,6 +39,9 @@
     <None Update="TestFiles\MapperInput.csv">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="TestFiles\MapperInput.xlsx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="TestFiles\MapperInputAdvanced.csv">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
