@@ -17,6 +17,11 @@ namespace LibInventoryImport
             this.data = data;
         }
 
+        public void SetRow(int index, List<string> row)
+        {
+            data[index] = row;
+        }
+
         public void AddRow(List<string> row)
         {
             data.Add(row);

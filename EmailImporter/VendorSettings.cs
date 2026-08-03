@@ -15,5 +15,7 @@ namespace EmailImporter
 
         [Required]
         public TaxCode TaxCode { get; set; }
+
+        public List<string>? ForceHeader { get; set; }
     }
 }

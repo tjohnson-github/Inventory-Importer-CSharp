@@ -32,7 +32,7 @@ namespace InventoryImporterCSharp
         {
             try
             {
-                importer = new(
+                importer = Importer.Create(
                     standardMappingsSpreadsheetId,
                     advancedMappingsSpreadsheetId,
                     prePricedItemsSpreadsheetId,

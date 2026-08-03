@@ -7,6 +7,7 @@ using MailKit.Net.Smtp;
 using MailKit.Search;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using System.Diagnostics;
 using System.Text;
 
 namespace EmailImporter
@@ -141,6 +142,7 @@ namespace EmailImporter
             foreach (UniqueId uid in uids)
             {
                 imapClient.Inbox.MoveTo(uid, all);
+                Trace.TraceInformation($"Moved {uid} to All Mail folder");
             }
 
             return result;
@@ -153,7 +155,7 @@ namespace EmailImporter
             return client.Inbox.Search(query);
         }
 
-        private static List<Tuple<MimeMessage, string, MimeEntity>> RetrieveAttachments(ImapClient client, IList<UniqueId> uids)
+        private List<Tuple<MimeMessage, string, MimeEntity>> RetrieveAttachments(ImapClient client, IList<UniqueId> uids)
         {
             List<Tuple<MimeMessage, string, MimeEntity>> attachments = [];
 
@@ -161,11 +163,43 @@ namespace EmailImporter
             {
                 MimeMessage message = client.Inbox.GetMessage(uid);
 
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "Retrieving attachments from {message} (body parts: {bodyPartCount})...",
+                        message.Subject,
+                        message.BodyParts.Count()
+                    );
+                }
+
                 foreach (MimeEntity bodyPart in message.BodyParts)
                 {
-                    if (bodyPart.IsAttachment && bodyPart.ContentDisposition?.FileName is string filename)
+                    string? filename = bodyPart.ContentDisposition?.FileName ?? bodyPart.ContentType.Name;
+
+                    if (!bodyPart.IsAttachment)
                     {
-                        string extension = Path.GetExtension(filename);
+                        if (logger.IsEnabled(LogLevel.Information))
+                        {
+                            logger.LogInformation(
+                                "Ignoring body part {bodyPart} because it isn't an attachment",
+                                filename ?? bodyPart.ContentType.ToString()
+                            );
+                        }
+                        continue;
+                    }
+                    else if (filename is null)
+                    {
+                        if (logger.IsEnabled(LogLevel.Information))
+                        {
+                            logger.LogInformation(
+                                "Ignoring body part {bodyPart} because it doesn't have a filename",
+                                bodyPart.ContentType.ToString()
+                            );
+                        }
+                    }
+                    else
+                    {
+                        string extension = Path.GetExtension(filename).ToLower();
                         switch (extension)
                         {
                             case ".xlsx":
@@ -174,12 +208,24 @@ namespace EmailImporter
                             case ".xltm":
                             case ".csv":
 
+                                if (logger.IsEnabled(LogLevel.Information))
+                                {
+                                    logger.LogInformation("Added {filename}", filename);
+                                }
+
                                 attachments.Add(new(
                                     message,
                                     filename,
                                     bodyPart
                                 ));
 
+                                break;
+
+                            default:
+                                if (logger.IsEnabled(LogLevel.Information))
+                                {
+                                    logger.LogInformation("Ignoring attachment {filename} due to its extension", filename);
+                                }
                                 break;
                         }
                     }
@@ -240,6 +286,15 @@ namespace EmailImporter
                     && vendorsByEmail.TryGetValue(email, out Vendor? vendor)
                 )
                 {
+                    if (vendorSettings.ForceHeader is List<string> header)
+                    {
+                        table.SetRow(0, header);
+                        if (logger.IsEnabled(LogLevel.Information))
+                        {
+                            logger.LogInformation("Table: {table}", table);
+                        }
+                    }
+
                     if (importer.GetMapping(table) is Mapping mapping)
                     {
                         mappers.Add(new(
