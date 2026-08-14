@@ -163,6 +163,19 @@ namespace EmailImporter
             {
                 MimeMessage message = client.Inbox.GetMessage(uid);
 
+                if (message.HtmlBody == null)
+                {
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation(
+                            "Skipping {message} (body parts: {bodyPartCount}) because it lacked html...",
+                            message.Subject,
+                            message.BodyParts.Count()
+                        );
+                    }
+                    continue;
+                }
+
                 if (logger.IsEnabled(LogLevel.Information))
                 {
                     logger.LogInformation(
