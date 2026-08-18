@@ -1,5 +1,5 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using FuzzySharp;
+﻿using FuzzySharp;
+using FuzzySharp.PreProcess;
 using System.Collections.ObjectModel;
 using System.Windows;
 
