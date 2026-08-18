@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml.Bibliography;
-using DocumentFormat.OpenXml.Drawing.Charts;
+using FuzzySharp;
+using FuzzySharp.PreProcess;
 using LibInventoryImport;
 using MailKit;
 using MailKit.Net.Imap;
@@ -7,15 +7,12 @@ using MailKit.Net.Smtp;
 using MailKit.Search;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using System.Diagnostics;
 using System.Text;
 
 namespace EmailImporter
 {
     public class Worker(ILogger<Worker> logger, IOptions<AppSettings> options) : BackgroundService
     {
-        private static readonly Location dummyLocation = new("Dummy LOC_ID", "Dummy DESCR");
-
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             try
@@ -106,14 +103,15 @@ namespace EmailImporter
 
                     if (outputTables.Count != 0)
                     {
-                        if (outputTables.Count > 1)
-                        {
-                            throw new Exception("Expected no more than one output table!");
-                        }
+                        Dictionary<string, MappedTable> outputTablesByFilename = FilenameUtil.AssignNames(
+                            dateTime,
+                            attachments.Select(attachment => attachment.Item2),
+                            outputTables
+                        );
 
                         Notify(
                             smtpClient,
-                            outputTables.Values.First(),
+                            outputTablesByFilename,
                             mappers,
                             options.Value.Alias,
                             options.Value.SubscriberEmail
@@ -142,7 +140,10 @@ namespace EmailImporter
             foreach (UniqueId uid in uids)
             {
                 imapClient.Inbox.MoveTo(uid, all);
-                Trace.TraceInformation($"Moved {uid} to All Mail folder");
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("Moved {uid} to All Mail folder", uid);
+                }
             }
 
             return result;
@@ -302,14 +303,19 @@ namespace EmailImporter
                     if (vendorSettings.ForceHeader is List<string> header)
                     {
                         table.SetRow(0, header);
-                        if (logger.IsEnabled(LogLevel.Information))
-                        {
-                            logger.LogInformation("Table: {table}", table);
-                        }
                     }
 
                     if (importer.GetMapping(table) is Mapping mapping)
                     {
+                        Location location = importer.locations.MaxBy(location
+                            => Fuzz.WeightedRatio(
+                                location.DESCR,
+                                message.HtmlBody
+                                    ?? throw new NullReferenceException("message.HtmlBody"),
+                                PreprocessMode.Full
+                            )
+                        ) ?? throw new NullReferenceException("importer.locations.MaxBy");
+
                         mappers.Add(new(
                             message,
                             filename,
@@ -323,7 +329,7 @@ namespace EmailImporter
                                     ?? throw new NullReferenceException("vendorSettings"),
                                  vendorSettings?.TaxCode
                                     ?? throw new NullReferenceException("vendorSettings"),
-                                 [dummyLocation]
+                                 [location]
                             )
                        ));
                     }
@@ -341,7 +347,7 @@ namespace EmailImporter
             return mappers;
         }
 
-        public static MimeMessage CreateMessage(MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
+        public static MimeMessage CreateMessage(Dictionary<string, MappedTable> outputTables, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
         {
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(null, alias));
@@ -359,19 +365,13 @@ namespace EmailImporter
             )
             {
                 stringBuilder.AppendLine();
-                stringBuilder.AppendLine();
-                stringBuilder.AppendLine($"Email received from {GetFromEmail(grouping.Key)}:");
+                stringBuilder.AppendLine($"Email '{grouping.Key.Subject}' received from {GetFromEmail(grouping.Key)} at {grouping.Key.Date}:");
 
-                if (!string.IsNullOrWhiteSpace(grouping.Key.TextBody))
-                {
-                    stringBuilder.AppendLine();
-                    foreach (ReadOnlySpan<char> line in grouping.Key.TextBody.EnumerateLines())
-                    {
-                        stringBuilder.AppendLine($"> {line}");
-                    }
-                }
+                using MemoryStream stream = new();
+                using StreamWriter writer = new(stream);
+                writer.Write(grouping.Key.HtmlBody);
+                builder.Attachments.Add($"{grouping.Key.Subject}.html", stream.ToArray(), new("text", "html"));
 
-                stringBuilder.AppendLine();
                 foreach ((_, string filename, MimeEntity attachment, Mapper mapper) in grouping)
                 {
                     stringBuilder.AppendLine($"Attachment: {filename} (vendor {mapper.vendor}, department {(int)mapper.department}, tax code {mapper.taxCode})");
@@ -379,33 +379,36 @@ namespace EmailImporter
                 }
             }
 
-            if (outputTable.warnings.Any())
+            foreach ((string filename, MappedTable outputTable) in outputTables)
             {
-                stringBuilder.AppendLine();
-                stringBuilder.AppendLine();
-                stringBuilder.AppendLine("Warnings in staged file:");
-                foreach ((Address address, string warning) in outputTable.warnings)
+                if (outputTable.warnings.Any())
                 {
-                    stringBuilder.AppendLine($"{address}: {warning}");
+                    stringBuilder.AppendLine();
+                    stringBuilder.AppendLine($"Warnings in {filename}:");
+                    foreach ((Address address, string warning) in outputTable.warnings)
+                    {
+                        stringBuilder.AppendLine($"{address}: {warning}");
+                    }
                 }
+
+                using MemoryStream stream = new();
+                using StreamWriter writer = new(stream);
+                CSV.WriteToStream(outputTable, writer);
+                writer.Flush();
+
+                builder.Attachments.Add(filename, stream.ToArray(), new("text", "csv"));
             }
 
             builder.TextBody = stringBuilder.ToString();
-
-            using MemoryStream stream = new();
-            using StreamWriter writer = new(stream);
-            CSV.WriteToStream(outputTable, writer);
-            stream.Seek(0, SeekOrigin.Begin);
-            builder.Attachments.Add("staged.csv", stream.ToArray(), new("text", "csv"));
-
             message.Body = builder.ToMessageBody();
 
             return message;
         }
 
-        private static void Notify(SmtpClient client, MappedTable outputTable, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
+        private void Notify(SmtpClient client, Dictionary<string, MappedTable> outputTables, List<Tuple<MimeMessage, string, MimeEntity, Mapper>> mappers, string alias, string subscriberEmail)
         {
-            client.Send(CreateMessage(outputTable, mappers, alias, subscriberEmail));
+            MimeMessage message = CreateMessage(outputTables, mappers, alias, subscriberEmail);
+            client.Send(message);
         }
 
         public static string GetFromEmail(MimeMessage message)

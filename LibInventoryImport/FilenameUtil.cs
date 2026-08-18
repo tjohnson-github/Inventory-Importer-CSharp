@@ -1,4 +1,5 @@
 ﻿using FuzzySharp;
+using FuzzySharp.PreProcess;
 
 namespace LibInventoryImport
 {
@@ -26,7 +27,11 @@ namespace LibInventoryImport
 
             for (int vendorIndex = 0; vendorIndex < importer.vendors.Count; vendorIndex++)
             {
-                int ratio = Fuzz.PartialRatio(vendorName.ToUpper(), importer.vendors[vendorIndex].NAM.ToUpper());
+                int ratio = Fuzz.WeightedRatio(
+                    vendorName,
+                    importer.vendors[vendorIndex].NAM,
+                    PreprocessMode.Full
+                );
 
                 if (ratio > bestRatio)
                 {

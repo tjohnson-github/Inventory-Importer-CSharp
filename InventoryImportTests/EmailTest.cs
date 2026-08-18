@@ -25,16 +25,23 @@ namespace InventoryImportTests
             Importer importer = TestUtil.CreateImporter();
 
             BodyBuilder builder = new();
+            builder.HtmlBody = "<html></html>";
             MimeEntity attachment = builder.Attachments.Add(filename);
 
-            MimeMessage mimeMessage = new();
-            mimeMessage.From.Add(new MailboxAddress(null, "test@test"));
+            MimeMessage mimeMessage = new(
+                [new MailboxAddress(null, "from@test")],
+                [new MailboxAddress(null, "to@test")],
+                "Test Subject",
+                builder.ToMessageBody()
+            );
 
-            Tuple<MimeMessage, string, MimeEntity> a
-                = new(mimeMessage, filename, attachment);
+
+            List<Tuple<MimeMessage, string, MimeEntity>> attachments = [
+                new(mimeMessage, filename, attachment)
+            ];
 
             List<Tuple<MimeMessage, string, MimeEntity, Table>> tables
-                = Worker.RetrieveTables([a]);
+                = Worker.RetrieveTables(attachments);
 
             Assert.HasCount(1, tables);
 
@@ -44,7 +51,7 @@ namespace InventoryImportTests
             );
 
             Dictionary<string, VendorSettings> vendorSettings = [];
-            vendorSettings.Add("test@test", new VendorSettings()
+            vendorSettings.Add("from@test", new VendorSettings()
             {
                 Department = Department.GARDEN_SUPPLIES,
                 VendorNumber = importer.vendors[0].VEND_NO,
@@ -57,27 +64,33 @@ namespace InventoryImportTests
                 = Worker.GetMappers(null, importer, tables, vendorSettings, vendorsByEmail);
 
             Assert.HasCount(1, mappers);
-        }
 
-        [TestMethod]
-        public void CreatesEmail()
-        {
+            DateTime dateTime = DateTime.Now;
+
+            Dictionary<Location, MappedTable> outputTables = Mapping.Map(
+                DateTime.Now,
+                mappers.Select(mapper => mapper.Item4),
+                importer.prePricedItems
+            );
+
+            Assert.HasCount(1, outputTables);
+
+            Dictionary<string, MappedTable> outputTablesByFilename = FilenameUtil.AssignNames(
+                dateTime,
+                attachments.Select(attachment => attachment.Item2),
+                outputTables
+            );
+
+            Assert.HasCount(1, outputTablesByFilename);
+
             MimeMessage message = Worker.CreateMessage(
-                new(0, [[]]),
-                [],
+                outputTablesByFilename,
+                mappers,
                 "testemail@somedomain.com",
                 "testemail2@somedomain.com"
             );
 
-            Assert.AreEqual(
-                "testemail2@somedomain.com",
-                ((MailboxAddress)message.To.First()).Address
-            );
-
-            Assert.HasCount(
-               1,
-              message.Attachments
-            );
+            Assert.HasCount(3, message.Attachments);
 
             Assert.AreEqual("testemail@somedomain.com", Worker.GetFromEmail(message));
         }
