@@ -1,6 +1,4 @@
-﻿using ClosedXML.Excel;
-using LibInventoryImport;
-using System.IO;
+﻿using LibInventoryImport;
 
 namespace InventoryImporterCSharp
 {

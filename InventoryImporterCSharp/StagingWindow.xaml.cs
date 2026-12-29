@@ -224,7 +224,8 @@ namespace InventoryImporterCSharp
             PickerWindow pickerWindow = new(
                 vendorFile.Vendor,
                 Staging.importer.vendors,
-                (item) => {
+                (item) =>
+                {
                     int index = staging.VendorFiles.IndexOf(vendorFile);
                     staging.VendorFiles.RemoveAt(index);
                     vendorFile.Vendor = (Vendor)item;
@@ -245,7 +246,8 @@ namespace InventoryImporterCSharp
             MultiPickerWindow pickerWindow = new(
                 Staging.importer.locations,
                 vendorFile.locations,
-                (items) => {
+                (items) =>
+                {
                     int index = staging.VendorFiles.IndexOf(vendorFile);
                     staging.VendorFiles.RemoveAt(index);
                     vendorFile.locations.Clear();

@@ -51,8 +51,8 @@ namespace InventoryImportTests
                 Excel.ReadFile("JFGC Single Product Multiple Rows Transformer.xlsx"),
                 Excel.ReadFile("Quality 2026.xlsx")
                     .Select(worksheet => worksheet.Value),
-                [ new("001010", "ARETT"), new("001011", "lksjhlfkjshdfkljhsf")],
-                [ new("0", "Olney") ]
+                [new("001010", "ARETT"), new("001011", "lksjhlfkjshdfkljhsf")],
+                [new("0", "Olney")]
             );
     }
 }

@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-
-namespace LibInventoryImport
+﻿namespace LibInventoryImport
 {
     public static class PrePricedItem
     {

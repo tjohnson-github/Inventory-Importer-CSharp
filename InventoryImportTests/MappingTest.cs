@@ -1,4 +1,3 @@
-using ClosedXML.Excel;
 using LibInventoryImport;
 
 namespace InventoryImportTests;
@@ -16,7 +15,7 @@ public class MappingTest
             "MapperInput.csv",
             "MapperSnapshot.csv",
             Department.GARDEN_SUPPLIES,
-            [ new(0, 1), new(0, 2), new(3, 3), new(4, 3), new(12, 3) ],
+            [new(0, 1), new(0, 2), new(3, 3), new(4, 3), new(12, 3)],
             importer.locations[0]
         );
     }

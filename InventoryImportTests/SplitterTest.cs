@@ -16,6 +16,6 @@ namespace InventoryImportTests
                 total += amount;
             }
             Assert.AreEqual(413, total);
-       }
+        }
     }
 }

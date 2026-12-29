@@ -34,7 +34,7 @@
                 warnings,
                 prePricedItems.TryGetValue(ITEM_NO, out decimal prePriced)
                     ? prePriced
-                    : (LST_COST == 0 
+                    : (LST_COST == 0
                         ? 0
                         : Markup.CalculateMarkup(LST_COST, CATEG_COD))
             );
@@ -55,7 +55,8 @@
                 .Zip(Splitter.Split(quantity, parameters.locations.Count()))
                 .Where(pair => pair.Second != 0)
                 .Select(
-                    (pair) => {
+                    (pair) =>
+                    {
                         (Location location, int QTY) = pair;
                         return new LineItem(
                             warnings,
@@ -85,7 +86,7 @@
             Dictionary<OutputColumn, string> row,
             Dictionary<OutputColumn, string> warnings,
             T defaultValue
-        ) where T: struct, Enum
+        ) where T : struct, Enum
         {
             if (!row.TryGetValue(outputColumn, out string? str))
             {

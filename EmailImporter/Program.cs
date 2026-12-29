@@ -1,5 +1,5 @@
-using EmailImporter;
 using CliWrap;
+using EmailImporter;
 
 const string ServiceName = "Email Importer";
 

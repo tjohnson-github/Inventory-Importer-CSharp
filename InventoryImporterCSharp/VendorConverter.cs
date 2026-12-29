@@ -14,7 +14,8 @@ namespace InventoryImporterCSharp
             vendors = [];
             vendorNames = [];
 
-            foreach (Vendor vendor in Staging.importer.vendors) {
+            foreach (Vendor vendor in Staging.importer.vendors)
+            {
                 vendors.Add(vendor.ToString(), vendor);
                 vendorNames.Add(vendor, vendor.ToString());
             }

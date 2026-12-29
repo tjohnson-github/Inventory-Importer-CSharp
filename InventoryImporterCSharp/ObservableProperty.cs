@@ -6,7 +6,8 @@ namespace InventoryImporterCSharp
     {
         private T internalValue = value;
 
-        public T Value {
+        public T Value
+        {
             get => internalValue;
             set
             {
