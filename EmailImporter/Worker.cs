@@ -39,9 +39,15 @@ namespace EmailImporter
                     if (logger.IsEnabled(LogLevel.Information))
                     {
                         logger.LogInformation("DoWork started at {time}.", DateTimeOffset.Now);
-                        string result = DoWork(importer, vendorsByEmail);
+                    }
+
+                    string result = DoWork(importer, vendorsByEmail);
+
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
                         logger.LogInformation("DoWork finished at {time}. {result}", DateTimeOffset.Now, result);
                     }
+
                     await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
                 }
             }
@@ -370,6 +376,7 @@ namespace EmailImporter
                 using MemoryStream stream = new();
                 using StreamWriter writer = new(stream);
                 writer.Write(grouping.Key.HtmlBody);
+                writer.Flush();
                 builder.Attachments.Add($"{grouping.Key.Subject}.html", stream.ToArray(), new("text", "html"));
 
                 foreach ((_, string filename, MimeEntity attachment, Mapper mapper) in grouping)

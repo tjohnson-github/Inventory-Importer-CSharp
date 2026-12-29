@@ -175,7 +175,9 @@ namespace LibInventoryImport
                 data.RemoveAt(data.Count - 1);
             }
 
-            int columnCount = data.Select(row => row.Count).Max();
+            int columnCount = data.Count == 0
+                ? 0
+                : data.Select(row => row.Count).Max();
 
             return new(columnCount, data);
         }
